@@ -6,6 +6,8 @@
 
 <p align="center">Ekranı yakala, üzerine işaretle, paylaş. macOS için küçük ve yerel bir uygulama.</p>
 
+<p align="center"><a href="https://github.com/muhammedfaruk/karala/releases/latest/download/Karala.dmg"><b>⬇ Karala.dmg indir</b></a><br><sub>macOS 14 veya üstü · Apple Silicon ve Intel</sub></p>
+
 ![Karala düzenleyicisi: ok, daire, dikdörtgen, serbest çizim, numara ve metin eklenmiş bir resim](docs/editor.png)
 
 ## Özellikler
@@ -21,14 +23,9 @@
 
 ## Kurulum
 
-Gerekenler: macOS 14 veya üstü ve Xcode 16 veya üstü.
-
-```sh
-git clone https://github.com/muhammedfaruk/karala.git
-cd karala
-./derle.sh
-cp -R dist/Karala.app /Applications/
-```
+1. [Karala.dmg](https://github.com/muhammedfaruk/karala/releases/latest/download/Karala.dmg) dosyasını indir ve aç.
+2. Karala'yı **Applications** (Uygulamalar) klasörüne sürükle.
+3. Karala'yı aç. Uygulama Apple tarafından noter onaylı olmadığı için macOS ilk açılışı engeller. Sistem Ayarları › Gizlilik ve Güvenlik bölümünün altında **Yine de Aç** düğmesine bas.
 
 İlk yakalamada macOS **Ekran Kaydı** izni ister. Sistem Ayarları › Gizlilik ve Güvenlik › Ekran Kaydı bölümünde Karala'yı aç, ardından uygulamayı yeniden başlat.
 
@@ -66,6 +63,15 @@ cp -R dist/Karala.app /Applications/
 
 ## Geliştirme
 
+Kaynaktan derlemek için Xcode 16 veya üstü gerekir:
+
+```sh
+git clone https://github.com/muhammedfaruk/karala.git
+cd karala
+./derle.sh   # dist/Karala.app
+./dmg.sh     # dist/Karala.dmg
+```
+
 Swift, AppKit ve SwiftUI ile yazıldı, dış bağımlılığı yok. `Karala.xcodeproj` dosyasını Xcode ile açabilirsin.
 
 | Dosya | Görevi |
@@ -77,3 +83,7 @@ Swift, AppKit ve SwiftUI ile yazıldı, dış bağımlılığı yok. `Karala.xco
 | `EditorModel.swift` | Durum, seçim ve geri alma |
 | `EditorWindowController.swift` | Düzenleyici penceresi, kopyalama ve kaydetme |
 | `ToolbarView.swift` | Araç çubuğu ve başlangıç ekranı |
+
+## Lisans
+
+[MIT](LICENSE)
