@@ -10,6 +10,10 @@ final class CanvasView: NSView, NSTextViewDelegate {
     }
 
     let model: EditorModel
+    /// Fareyle işlem başlarken (ör. videoyu duraklatmak için).
+    var onInteraction: (() -> Void)?
+    /// `true` dönerse tuş işlenmiş sayılır.
+    var keyHandler: ((NSEvent) -> Bool)?
     private var draft: Annotation?
     private var drag: Drag?
     private var textView: NSTextView?
@@ -50,8 +54,8 @@ final class CanvasView: NSView, NSTextViewDelegate {
 
     override func draw(_ dirtyRect: NSRect) {
         guard let ctx = NSGraphicsContext.current?.cgContext else { return }
-        Renderer.draw(model.doc, extra: draft, hiding: editing?.id, in: ctx)
-        if textView == nil, let a = model.selected { drawSelection(a, ctx) }
+        Renderer.draw(model.doc, extra: draft, hiding: editing?.id, at: model.currentTime, in: ctx)
+        if textView == nil, let a = model.selected, a.isVisible(at: model.currentTime) { drawSelection(a, ctx) }
         if let crop = model.pendingCrop { drawCrop(crop, ctx) }
     }
 
@@ -97,6 +101,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
     // MARK: Fare
 
     override func mouseDown(with event: NSEvent) {
+        onInteraction?()
         let p = convert(event.locationInWindow, from: nil)
         if textView != nil {
             commitText()
@@ -105,7 +110,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
         window?.makeFirstResponder(self)
 
         // Seçili şeklin tutamaçları her araçta çalışır.
-        if let a = model.selected,
+        if let a = model.selected, a.isVisible(at: model.currentTime),
            let i = a.handles.firstIndex(where: { $0.distance(to: p) <= 9 / zoom }) {
             drag = .handle(i, original: a, before: model.doc)
             return
@@ -150,7 +155,8 @@ final class CanvasView: NSView, NSTextViewDelegate {
 
     private func annotation(_ kind: Tool, at p: CGPoint) -> Annotation {
         Annotation(kind: kind, points: [p], color: model.color, lineWidth: model.lineWidth,
-                   filled: model.filled && (kind == .rect || kind == .ellipse))
+                   filled: model.filled && (kind == .rect || kind == .ellipse),
+                   timeRange: model.newTimeRange)
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -208,6 +214,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
     // MARK: Klavye
 
     override func keyDown(with event: NSEvent) {
+        if keyHandler?(event) == true { return }
         let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
         switch event.keyCode {
         case 51, 117: model.deleteSelected()
@@ -220,7 +227,7 @@ final class CanvasView: NSView, NSTextViewDelegate {
         default:
             let plain = event.modifierFlags.isDisjoint(with: [.command, .control, .option])
             if plain, let c = event.charactersIgnoringModifiers?.lowercased(),
-               let t = Tool.allCases.first(where: { $0.key == c }) {
+               let t = model.tools.first(where: { $0.key == c }) {
                 model.tool = t
             } else {
                 super.keyDown(with: event)

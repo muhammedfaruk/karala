@@ -13,6 +13,8 @@
 ## Özellikler
 
 - **Yakalama:** seçilen alan, pencere veya tüm ekran. Var olan bir resmi dosyadan ya da panodan da açabilirsin.
+- **Video:** seçtiğin alanı veya tüm ekranı MP4 olarak kaydeder. İstersen bilgisayarın sesini de ekler.
+- **Videoda işaretleme:** resimdeki ok, şekil, çizim, metin ve numaraları videoya da ekler. Her işaretin ne zaman görüneceğini sen belirlersin.
 - **İşaretler:** ok, çizgi, dikdörtgen, yuvarlak, serbest çizim, fosforlu kalem, metin ve sırayla artan numaralar.
 - **Gizleme ve kırpma:** seçilen bölgeyi mozaikler, resmi istediğin alana kırpar.
 - **Sonradan düzenleme:** işaretleri taşı, yeniden renklendir, kalınlığını değiştir veya sil. Her adım geri alınabilir.
@@ -37,6 +39,25 @@
 |---|---|
 | <kbd>⌃</kbd><kbd>⇧</kbd><kbd>4</kbd> | Alan yakala (<kbd>Boşluk</kbd> ile pencere seç) |
 | <kbd>⌃</kbd><kbd>⇧</kbd><kbd>3</kbd> | Farenin bulunduğu ekranı yakala |
+| <kbd>⌃</kbd><kbd>⇧</kbd><kbd>5</kbd> | Video kaydını başlat / durdur |
+
+#### Video kaydetmek
+
+<kbd>⌃</kbd><kbd>⇧</kbd><kbd>5</kbd> tuşlarına bas ve kaydedilecek alanı sürükleyerek seç. Tüm ekran için sürüklemeden tıkla. Kayıt hemen başlar. Durdurmak için **Durdur** düğmesine veya yine <kbd>⌃</kbd><kbd>⇧</kbd><kbd>5</kbd> tuşlarına bas. Videolar `Filmler/Karala` klasörüne kaydedilir. Karala'nın kendi pencereleri videoda görünmez, mikrofon kaydedilmez.
+
+#### Videoya işaret eklemek
+
+Kayıt bitince video düzenleyicide açılır. Var olan bir videoyu da <kbd>⌘</kbd><kbd>O</kbd> ile açabilirsin.
+
+1. İstediğin yerde çizmeye başla. Video kendiliğinden durur ve işaret o andan itibaren 3 saniye görünür.
+2. Süreyi değiştirmek için zaman çizelgesindeki renkli çubuğu uçlarından çek veya kaydır.
+3. <kbd>⌘</kbd><kbd>S</kbd> ile işaretli videoyu ayrı bir dosya olarak kaydet. Özgün video değişmez.
+
+<kbd>Boşluk</kbd> oynatır ve duraklatır. Seçili işaret yokken <kbd>←</kbd> <kbd>→</kbd> kare kare, <kbd>⇧</kbd> ile birer saniye ilerletir. Mozaik ve kırpma yalnızca resimlerde kullanılabilir.
+
+#### ⌘⇧4 ile kullanmak
+
+Karala <kbd>⌘</kbd><kbd>⇧</kbd><kbd>4</kbd> kısayolunu da dinler, ama macOS bu tuşları kendine ayırır. Sistem Ayarları › Klavye › Klavye Kısayolları › Ekran Resimleri bölümünde "Seçilen alanın resmini dosya olarak kaydet" seçeneğini kapatırsan kısayol Karala'ya geçer. Karala'nın açık olması gerekir; bunun için menü çubuğu simgesinden **Oturum Açılınca Başlat** seçeneğini işaretleyebilirsin.
 
 ### Araçlar
 
@@ -77,6 +98,14 @@ Swift, AppKit ve SwiftUI ile yazıldı, dış bağımlılığı yok. `Karala.xco
 | Dosya | Görevi |
 |---|---|
 | `Capture.swift` | Ekran yakalama, izin ve genel kısayollar |
+| `RegionSelector.swift` | Videoda kaydedilecek alanı seçme |
+| `ScreenRecorder.swift` | ScreenCaptureKit ile ekran kaydı |
+| `MovieWriter.swift` | Kareleri ve sesi MP4 dosyasına yazma |
+| `RecordingController.swift` | Kayıt akışı ve durdurma düğmesi |
+| `VideoEditorController.swift` | Video düzenleyici penceresi ve oynatma |
+| `VideoTimelineView.swift` | İşaretlerin görünme sürelerini ayarlama |
+| `VideoExporter.swift` | İşaretleri videoya işleme |
+| `CanvasScrollView.swift` | Yakınlaştırma ve sığdırma |
 | `CanvasView.swift` | Fare, klavye ve metin girişi |
 | `Annotation.swift` | İşaretlerin geometrisi |
 | `Renderer.swift` | Çizim, mozaik ve dışa aktarma |

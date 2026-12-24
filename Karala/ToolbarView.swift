@@ -11,7 +11,7 @@ struct ToolbarView: View {
     var body: some View {
         VStack(spacing: 8) {
             HStack(spacing: 2) {
-                ForEach(Tool.allCases) { tool in
+                ForEach(model.tools) { tool in
                     IconButton(symbol: tool.symbol, help: "\(tool.title) (\(tool.key.uppercased()))",
                                active: model.tool == tool) { model.tool = tool }
                 }
@@ -91,6 +91,7 @@ private struct IconButton: View {
 struct WelcomeView: View {
     var area: () -> Void
     var screen: () -> Void
+    var video: () -> Void
     var open: () -> Void
     var paste: () -> Void
 
@@ -102,11 +103,12 @@ struct WelcomeView: View {
                 Button(action: area) { row("Alan veya pencere seç", "crop", "⌃⇧4") }
                     .buttonStyle(.borderedProminent)
                 Button(action: screen) { row("Tüm ekranı yakala", "display", "⌃⇧3") }
-                Button(action: open) { row("Resim aç", "photo", "⌘O") }
+                Button(action: video) { row("Video kaydet", "record.circle", "⌃⇧5") }
+                Button(action: open) { row("Resim veya video aç", "photo", "⌘O") }
                 Button(action: paste) { row("Panodaki resmi aç", "doc.on.clipboard", "⌘V") }
             }
             .controlSize(.large)
-            Text("⌃⇧4 ve ⌃⇧3 kısayolları başka uygulamalardayken de çalışır.")
+            Text("⌃⇧4, ⌃⇧3 ve ⌃⇧5 kısayolları başka uygulamalardayken de çalışır.")
                 .font(.callout).foregroundStyle(.secondary)
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
         }

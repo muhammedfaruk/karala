@@ -3,28 +3,17 @@ import Combine
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Resim pencereden küçükse ortalar.
-private final class CenteringClipView: NSClipView {
-    override func constrainBoundsRect(_ proposed: NSRect) -> NSRect {
-        var r = super.constrainBoundsRect(proposed)
-        guard let d = documentView?.frame else { return r }
-        if r.width > d.width { r.origin.x = (d.width - r.width) / 2 }
-        if r.height > d.height { r.origin.y = (d.height - r.height) / 2 }
-        return r
-    }
-}
-
 final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenuItemValidation {
     let model: EditorModel
     let canvas: CanvasView
-    private let scrollView = NSScrollView()
-    private var autoFit = true
+    private let scrollView: CanvasScrollView
     private var cancellables: Set<AnyCancellable> = []
     var onClose: ((EditorWindowController) -> Void)?
 
     init(doc: Document, title: String) {
         model = EditorModel(doc: doc)
         canvas = CanvasView(model: model)
+        scrollView = CanvasScrollView(document: canvas)
 
         let screen = (NSScreen.main?.visibleFrame.size) ?? CGSize(width: 1280, height: 800)
         let size = CGSize(width: min(max(doc.size.width + 48, 760), screen.width * 0.9),
@@ -46,17 +35,6 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
             copy: { [weak self] in self?.copy(nil) }, save: { [weak self] in self?.saveImage(nil) },
             fit: { [weak self] in self?.zoomToFit(nil) }))
 
-        scrollView.contentView = CenteringClipView()
-        scrollView.documentView = canvas
-        scrollView.hasVerticalScroller = true
-        scrollView.hasHorizontalScroller = true
-        scrollView.autohidesScrollers = true
-        scrollView.allowsMagnification = true
-        scrollView.minMagnification = 0.05
-        scrollView.maxMagnification = 8
-        scrollView.backgroundColor = .underPageBackgroundColor
-        scrollView.contentView.backgroundColor = .underPageBackgroundColor
-
         let content = NSView()
         for v in [toolbar, scrollView] as [NSView] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -76,13 +54,10 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
         window.setContentSize(size)
         window.center()
         window.layoutIfNeeded()
-        fitIfNeeded()
+        scrollView.onZoom = { [weak model] in if model?.zoom != $0 { model?.zoom = $0 } }
+        scrollView.fit()
         window.makeFirstResponder(canvas)
 
-        let nc = NotificationCenter.default
-        scrollView.postsFrameChangedNotifications = true
-        nc.addObserver(self, selector: #selector(fitIfNeeded), name: NSView.frameDidChangeNotification, object: scrollView)
-        nc.addObserver(self, selector: #selector(userMagnified), name: NSScrollView.didEndLiveMagnifyNotification, object: scrollView)
         model.$doc.map(\.size).removeDuplicates().dropFirst().receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.zoomToFit(nil) }.store(in: &cancellables)
     }
@@ -91,26 +66,9 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate, NSMenu
 
     // MARK: Yakınlaştırma
 
-    @objc private func fitIfNeeded() {
-        guard autoFit else { return }
-        let area = scrollView.frame.size, size = model.doc.size
-        guard area.width > 40, area.height > 40 else { return }
-        setZoom(min(1, (area.width - 24) / size.width, (area.height - 24) / size.height))
-    }
-
-    @objc private func userMagnified() {
-        autoFit = false
-        setZoom(scrollView.magnification)
-    }
-
-    private func setZoom(_ z: CGFloat) {
-        scrollView.magnification = z
-        if model.zoom != scrollView.magnification { model.zoom = scrollView.magnification }
-    }
-
-    @objc func zoomToFit(_ sender: Any?) { autoFit = true; fitIfNeeded() }
-    @objc func zoomInImage(_ sender: Any?) { autoFit = false; setZoom(scrollView.magnification * 1.25) }
-    @objc func zoomOutImage(_ sender: Any?) { autoFit = false; setZoom(scrollView.magnification / 1.25) }
+    @objc func zoomToFit(_ sender: Any?) { scrollView.fit() }
+    @objc func zoomInImage(_ sender: Any?) { scrollView.zoom(by: 1.25) }
+    @objc func zoomOutImage(_ sender: Any?) { scrollView.zoom(by: 1 / 1.25) }
 
     // MARK: Eylemler
 

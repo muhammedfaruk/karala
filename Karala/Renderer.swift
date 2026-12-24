@@ -6,13 +6,25 @@ struct Document: Equatable {
     /// Nokta başına piksel (Retina ekranda 2).
     var scale: CGFloat
     var annotations: [Annotation] = []
+    var pixelSize: CGSize
 
-    var size: CGSize { CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale) }
+    var size: CGSize { CGSize(width: pixelSize.width / scale, height: pixelSize.height / scale) }
     var rect: CGRect { CGRect(origin: .zero, size: size) }
 
     init(image: CGImage, scale: CGFloat) {
         self.image = image
         self.scale = scale
+        pixelSize = CGSize(width: image.width, height: image.height)
+    }
+
+    /// Video için: arka planı saydam, yalnızca işaretleri taşıyan belge.
+    init(videoSize: CGSize, scale: CGFloat) {
+        let clear = CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 0,
+                              space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        image = clear.makeImage()!
+        self.scale = scale
+        pixelSize = videoSize
     }
 
     init?(nsImage: NSImage) {
@@ -29,6 +41,7 @@ struct Document: Equatable {
         guard px.width >= 1, px.height >= 1, let cg = image.cropping(to: px) else { return nil }
         var copy = self
         copy.image = cg
+        copy.pixelSize = px.size
         copy.annotations = annotations.map { $0.offset(by: CGSize(width: -px.minX / scale, height: -px.minY / scale)) }
         return copy
     }
@@ -36,12 +49,12 @@ struct Document: Equatable {
 
 enum Renderer {
     /// Sol üst kökenli (flipped) geçerli NSGraphicsContext içine çizer.
-    static func draw(_ doc: Document, extra: Annotation? = nil, hiding hidden: UUID? = nil, in ctx: CGContext) {
+    static func draw(_ doc: Document, extra: Annotation? = nil, hiding hidden: UUID? = nil, at time: Double? = nil, in ctx: CGContext) {
         ctx.saveGState()
         ctx.interpolationQuality = .high
         drawImage(doc.image, in: doc.rect, ctx)
         ctx.clip(to: doc.rect)
-        let all = (doc.annotations + (extra.map { [$0] } ?? [])).filter { $0.id != hidden }
+        let all = (doc.annotations + (extra.map { [$0] } ?? [])).filter { $0.id != hidden && $0.isVisible(at: time) }
         // Mozaik kaynak resmi örtüyor; diğer işaretlerin altında kalmalı.
         for a in all where a.kind == .pixelate { pixelate(a, doc, ctx) }
         for a in all where a.kind != .pixelate { draw(a, ctx) }
@@ -115,7 +128,7 @@ enum Renderer {
 
     /// Özgün piksel çözünürlüğünde sonuç üretir.
     static func export(_ doc: Document) -> NSBitmapImageRep? {
-        let w = doc.image.width, h = doc.image.height
+        let w = Int(doc.pixelSize.width), h = Int(doc.pixelSize.height)
         let sRGB = CGColorSpace(name: CGColorSpace.sRGB)!
         let own = doc.image.colorSpace.flatMap { $0.model == .rgb && $0.supportsOutput ? $0 : nil }
         func make(_ space: CGColorSpace) -> CGContext? {

@@ -10,6 +10,14 @@ final class EditorModel: ObservableObject {
     @Published var pendingCrop: CGRect?
     @Published var zoom: CGFloat = 1
     @Published var notice: String?
+    /// Yalnızca videoda dolu.
+    let duration: Double?
+    @Published var currentTime: Double?
+    /// Yeni işaretin videoda görünme süresi (saniye).
+    static let defaultLength = 3.0
+
+    /// Mozaik ve kırpma videoda desteklenmiyor.
+    var tools: [Tool] { duration == nil ? Tool.allCases : Tool.allCases.filter { $0 != .pixelate && $0 != .crop } }
 
     @Published private var undoStack: [Document] = []
     @Published private var redoStack: [Document] = []
@@ -20,8 +28,10 @@ final class EditorModel: ObservableObject {
         NSColor.systemRed, .systemOrange, .systemYellow, .systemGreen, .systemBlue, .black, .white,
     ].map { $0.usingColorSpace(.sRGB)! }
 
-    init(doc: Document) {
+    init(doc: Document, videoDuration: Double? = nil) {
         self.doc = doc
+        duration = videoDuration
+        currentTime = videoDuration == nil ? nil : 0
         savedDoc = doc
         let d = UserDefaults.standard
         if let c = d.array(forKey: "color") as? [Double], c.count == 4 {
@@ -38,7 +48,7 @@ final class EditorModel: ObservableObject {
     var canUndo: Bool { !undoStack.isEmpty }
     var canRedo: Bool { !redoStack.isEmpty }
     var isDirty: Bool { doc != savedDoc }
-    func markSaved() { savedDoc = doc }
+    func markSaved(_ d: Document? = nil) { savedDoc = d ?? doc }
 
     /// Aynı anahtarla art arda gelen değişiklikler (ör. kaydırıcı) tek adım sayılır.
     func perform(coalescing key: String? = nil, _ body: (inout Document) -> Void) {
@@ -137,11 +147,34 @@ final class EditorModel: ObservableObject {
 
     /// En üstteki işareti bulur; mozaikler en altta aranır.
     func hit(_ p: CGPoint, tolerance: CGFloat) -> Annotation? {
-        let hits = doc.annotations.reversed().filter { $0.contains(p, tolerance: tolerance) }
+        let hits = doc.annotations.reversed().filter { $0.isVisible(at: currentTime) && $0.contains(p, tolerance: tolerance) }
         return hits.first { $0.kind != .pixelate } ?? hits.first
     }
 
     var nextNumber: Int { (doc.annotations.filter { $0.kind == .number }.map(\.number).max() ?? 0) + 1 }
+
+    // MARK: Videoda görünme süresi
+
+    var newTimeRange: ClosedRange<Double>? {
+        guard let duration, let now = currentTime else { return nil }
+        // Sona çok yakınsa işaret göz açıp kapayana kadar kaybolmasın.
+        let start = max(0, min(now, duration - 0.5))
+        return start...max(start, min(start + Self.defaultLength, duration))
+    }
+
+    /// Uçlardan birini taşır; aralık en az `minLength` kalır. Geri alma kaydını çağıran yapar.
+    func setRange(of a: Annotation, start: Double? = nil, end: Double? = nil) {
+        guard let duration, let r = a.timeRange else { return }
+        let shortest = min(VideoTimelineView.minLength, duration)
+        var lower = max(start ?? r.lowerBound, 0), upper = min(end ?? r.upperBound, duration)
+        if upper - lower < shortest {
+            if end == nil { lower = max(upper - shortest, 0); upper = max(upper, lower + shortest) }
+            else { upper = min(lower + shortest, duration); lower = min(lower, upper - shortest) }
+        }
+        var copy = doc.annotations.first { $0.id == a.id } ?? a
+        copy.timeRange = lower...upper
+        replace(copy)
+    }
 
     // MARK: Kırpma
 

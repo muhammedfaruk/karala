@@ -65,6 +65,13 @@ struct Annotation: Identifiable, Equatable {
     var filled = false
     var text = ""
     var number = 0
+    /// Videoda görünme aralığı (saniye). Resimlerde `nil`.
+    var timeRange: ClosedRange<Double>?
+
+    func isVisible(at time: Double?) -> Bool {
+        guard let time, let timeRange else { return true }
+        return timeRange.contains(time)
+    }
 
     var isFreehand: Bool { kind == .pen || kind == .highlighter }
     var isBox: Bool { kind == .rect || kind == .ellipse || kind == .pixelate }
